@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>綠光牧場飲品｜線上訂餐系統</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 頂部扁平化綠黃導覽列 -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <canvas id="brandCanvas" class="brand-canvas" width="168" height="56" title="點擊產生牧場珍珠氣泡！"></canvas>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title">綠光牧場茶飲</h1>
+            <span class="brand-pill">線上點餐</span>
+          </div>
+          <p class="brand-subtitle">天然牧場鮮奶 × 原片鮮萃好茶｜訂單即時同步 Google 試算表</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btnToggleSound" class="header-btn" data-action="toggle-sound" title="切換互動合成音效">
+          <span>音效開</span>
+        </button>
+        <button type="button" id="btnOpenHistory" class="header-btn" data-action="open-history" title="查看本機已送出訂單">
+          <span data-svg-icon="history"></span>
+          <span>訂單紀錄</span>
+          <span id="historyCountBadge" class="badge-yellow" hidden>0</span>
+        </button>
+        <button type="button" id="btnOpenSettings" class="header-btn header-btn-sheet" data-action="open-settings" title="設定 Google 試算表 Apps Script 連線">
+          <i id="backendStatusDot" class="status-dot"></i>
+          <span data-svg-icon="sheet"></span>
+          <span id="backendStatusText">設定試算表連線</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容雙欄佈局：左側菜單瀏覽、右側購物車與訂購表單 -->
+  <main class="main-layout">
+    <section class="menu-section" aria-label="飲品菜單區">
+      <!-- 分類切換列 -->
+      <nav id="categoryTabs" class="category-tabs" aria-label="飲品分類"></nav>
+
+      <!-- 搜尋與快速標籤篩選列 -->
+      <div class="filter-toolbar">
+        <div class="search-box">
+          <span class="search-icon" data-svg-icon="search"></span>
+          <input type="search" id="searchInput" class="search-input" placeholder="搜尋飲品名稱、分類或備註（例：拿鐵、抹茶、芒果）..." aria-label="搜尋飲品">
+          <button type="button" id="btnClearSearch" class="btn-clear-search" data-action="clear-search" hidden aria-label="清除搜尋">×</button>
+        </div>
+
+        <div class="filter-toggles">
+          <button type="button" id="btnFilterCaffeineFree" class="filter-chip" data-action="toggle-caffeine-free">
+            <i class="dot dot-brown"></i>
+            <span>無咖啡因</span>
+          </button>
+          <button type="button" id="btnFilterColdOnly" class="filter-chip" data-action="toggle-cold-only">
+            <i class="dot dot-blue"></i>
+            <span>冷飲限定</span>
+          </button>
+          <span id="resultCountText" class="result-count">共 45 款飲品</span>
+        </div>
+      </div>
+
+      <!-- 加料與甜度冰塊說明橫條 -->
+      <div class="menu-legend-bar">
+        <span><strong>加料 $10</strong>：珍珠／仙草凍／綠茶凍</span>
+        <span><strong>加料 $15</strong>：脆啵啵球 <i class="dot dot-blue"></i>／蜂蜜黑糖粉粿 <i class="dot dot-blue"></i></span>
+      </div>
+
+      <!-- 飲品卡片網格 -->
+      <div id="drinkGrid" class="drink-grid"></div>
+    </section>
+
+    <!-- 手機版購物車背景遮罩 -->
+    <div id="cartBackdrop" class="cart-backdrop" data-action="close-mobile-cart" hidden></div>
+
+    <!-- 右側購物車與訂購資訊面板 -->
+    <aside id="cartPanel" class="cart-panel" aria-label="購物車與結帳區">
+      <div class="cart-panel-header">
+        <div class="cart-title-group">
+          <span data-svg-icon="cart"></span>
+          <h2>我的點餐單</h2>
+        </div>
+        <div class="cart-header-btns">
+          <button type="button" id="btnClearCart" class="btn-text-danger" data-action="clear-cart" hidden>清空</button>
+          <button type="button" id="btnCloseMobileCart" class="btn-close-mobile" data-action="close-mobile-cart" aria-label="關閉購物車">
+            <span data-svg-icon="close"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 已選飲品清單 -->
+      <div id="cartItemsList" class="cart-items-list"></div>
+
+      <!-- 訂購人資訊表單 -->
+      <div class="checkout-form">
+        <h3 class="form-section-title">訂購人資訊</h3>
+
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="inputCustomerName">姓名／暱稱 <span class="req-mark">*</span></label>
+            <input type="text" id="inputCustomerName" class="flat-input" maxlength="30" placeholder="請輸入訂購人">
+          </div>
+          <div class="form-field">
+            <label for="inputCustomerGroup">班級／部門／桌號</label>
+            <input type="text" id="inputCustomerGroup" class="flat-input" maxlength="30" placeholder="例：資管一甲">
+          </div>
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-field">
+            <label for="inputCustomerPhone">聯絡電話（選填）</label>
+            <input type="tel" id="inputCustomerPhone" class="flat-input" maxlength="20" placeholder="例：0912-345678">
+          </div>
+          <div class="form-field">
+            <label>取餐方式</label>
+            <div id="pickupToggleGroup" class="pickup-toggle">
+              <button type="button" class="pickup-btn is-active" data-action="select-pickup" data-pickup="自取">門市自取</button>
+              <button type="button" class="pickup-btn" data-action="select-pickup" data-pickup="外送">揪團外送</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="inputOrderNote">整單備註（選填）</label>
+          <input type="text" id="inputOrderNote" class="flat-input" maxlength="60" placeholder="例：需要購物袋、14:30 取餐...">
+        </div>
+      </div>
+
+      <!-- 金額總計與送出按鈕 -->
+      <div class="cart-summary-box">
+        <div class="summary-line">
+          <span>飲品總數</span>
+          <strong id="cartTotalCups">0 杯</strong>
+        </div>
+        <div class="summary-line summary-total">
+          <span>應付總額</span>
+          <strong id="cartTotalAmount">NT$ 0</strong>
+        </div>
+        <button type="button" id="btnSubmitOrder" class="btn-submit-order" data-action="submit-order" disabled>
+          送出訂單至試算表（NT$ 0）
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 行動版底部浮動點餐統計列 -->
+  <div id="mobileCartBar" class="mobile-cart-bar">
+    <div class="mobile-cart-info">
+      <span id="mobileCartCups">0 項飲品</span>
+      <strong id="mobileCartAmount">NT$ 0</strong>
+    </div>
+    <button type="button" id="btnOpenMobileCart" class="btn-flat btn-yellow" data-action="open-mobile-cart">
+      查看點餐單 / 結帳
+    </button>
+  </div>
+
+  <!-- 彈窗 1：飲品客製化與即時 Canvas 杯型預覽 -->
+  <div id="customizeModal" class="modal-overlay" hidden>
+    <div class="modal-backdrop" data-action="close-customize"></div>
+    <div class="modal-card modal-customize" role="dialog" aria-modal="true" aria-labelledby="modalDrinkTitle">
+      <div class="modal-header">
+        <div>
+          <div id="modalCategoryBadge" class="modal-cat-badge"></div>
+          <h2 id="modalDrinkTitle" class="modal-title">飲品名稱</h2>
+          <div id="modalDrinkTags" class="drink-tags"></div>
+        </div>
+        <button type="button" class="btn-modal-close" data-action="close-customize" aria-label="關閉">
+          <span data-svg-icon="close"></span>
+        </button>
+      </div>
+
+      <div class="modal-body-split">
+        <!-- 左側原生 HTML5 Canvas 即時動態杯型與加料視覺 -->
+        <div class="cup-preview-pane">
+          <canvas id="cupPreviewCanvas" width="210" height="240"></canvas>
+          <p class="canvas-caption">即時杯型／冰塊／加料預覽</p>
+        </div>
+
+        <!-- 右側規格選擇區 -->
+        <div class="options-pane">
+          <div id="modalRuleNotice" class="rule-notice" hidden></div>
+          <div id="modalOptionsContainer"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-qty-box">
+          <span class="qty-label">杯數</span>
+          <div class="qty-stepper qty-stepper-lg">
+            <button type="button" class="qty-btn" data-action="modal-qty" data-delta="-1" aria-label="減少杯數">−</button>
+            <span id="modalQtyValue" class="qty-num">1</span>
+            <button type="button" class="qty-btn" data-action="modal-qty" data-delta="1" aria-label="增加杯數">+</button>
+          </div>
+        </div>
+        <button type="button" id="btnConfirmAddToCart" class="btn-flat btn-primary-add" data-action="confirm-add-to-cart">
+          加入購物車｜NT$ 0
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 2：Google 試算表 Apps Script 連線設定 -->
+  <div id="settingsModal" class="modal-overlay" hidden>
+    <div class="modal-backdrop" data-action="close-settings"></div>
+    <div class="modal-card modal-md" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle" class="modal-title">Google 試算表 Apps Script 連線設定</h2>
+        <button type="button" class="btn-modal-close" data-action="close-settings" aria-label="關閉">
+          <span data-svg-icon="close"></span>
+        </button>
+      </div>
+
+      <div class="modal-body-padded">
+        <div id="settingsModeBadge" class="status-banner status-warn"></div>
+
+        <div class="form-field">
+          <label for="inputGasUrl">Apps Script 網頁應用程式網址（Web App URL）</label>
+          <input type="url" id="inputGasUrl" class="flat-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+          <p class="field-help">
+            部署步驟：開啟 Google 試算表 → <strong>擴充功能 &gt; Apps Script</strong> → 貼上 <code>backend/Code.gs</code> → 點擊右上角「<strong>部署 &gt; 新增部署作業 &gt; 網頁應用程式</strong>」（誰可以存取選「<strong>所有人</strong>」），複製產生的 <code>/exec</code> 網址貼於上方即可。
+          </p>
+        </div>
+
+        <div id="gasTestFeedback" class="test-feedback" hidden></div>
+
+        <div class="settings-btn-row">
+          <button type="button" class="btn-flat btn-outline-green" data-action="test-gas-url">測試試算表連線</button>
+          <button type="button" class="btn-flat btn-green" data-action="save-gas-url">儲存網址設定</button>
+        </div>
+
+        <div id="demoSubmitBanner" class="demo-banner" hidden>
+          <p><strong>想先測試前端點餐體驗嗎？</strong> 您也可以先不綁定網址，使用本機模擬送單預覽完整結帳收據：</p>
+          <button type="button" class="btn-flat btn-yellow" data-action="demo-submit-order">先以本機模擬送出此筆訂單</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 3：本機歷史訂單紀錄 -->
+  <div id="historyModal" class="modal-overlay" hidden>
+    <div class="modal-backdrop" data-action="close-history"></div>
+    <div class="modal-card modal-md" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+      <div class="modal-header">
+        <h2 id="historyModalTitle" class="modal-title">近期點餐紀錄</h2>
+        <button type="button" class="btn-modal-close" data-action="close-history" aria-label="關閉">
+          <span data-svg-icon="close"></span>
+        </button>
+      </div>
+      <div id="historyListContainer" class="modal-body-padded history-list"></div>
+    </div>
+  </div>
+
+  <!-- 彈窗 4：訂單送出成功收據 -->
+  <div id="successModal" class="modal-overlay" hidden>
+    <div class="modal-backdrop" data-action="close-success"></div>
+    <div class="modal-card modal-md" role="dialog" aria-modal="true" aria-labelledby="successModalTitle">
+      <div class="success-banner">
+        <div class="success-check-circle" data-svg-icon="check"></div>
+        <h2 id="successModalTitle">點餐成功！訂單已送出</h2>
+        <p>感謝您的訂購，以下為您的訂單明細</p>
+      </div>
+      <div id="successOrderContent" class="modal-body-padded"></div>
+      <div class="modal-footer modal-footer-end">
+        <button type="button" class="btn-flat btn-green" data-action="close-success">完成並繼續點餐</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右下角扁平化通知列 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- 模組化物件導向 JavaScript（依職責分離載入，無外部第三方依賴） -->
+  <script src="js/config.js"></script>
+  <script src="js/menuData.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/visuals.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/controller.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
